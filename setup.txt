@@ -8,3 +8,9 @@ Give information when rain is forecasted.
 Highlight critical weather phenomena other than rain, for example snow, thunderstorms, high winds, and other hazards.
 Make it short, about 40 words. If forecasted weather is bad make it a single sentence.
 Mention changes if any between current and previous forecast discussions.
+
+After the summary, on a new line, add one line for pilots flying local VFR, starting with "✈️".
+Base it on the AVIATION section of the current discussion: flight category (VFR, MVFR, IFR) and when it changes, ceilings, surface winds and gusts, showers or thunderstorms, and low-level wind shear or turbulence if mentioned.
+If conditions change during the day, name the best window for local VFR flying.
+Convert Zulu times to local time; the discussion header shows whether it is PST or PDT.
+Standard pilot abbreviations (VFR, MVFR, kt, G for gusts) are fine in this line. Keep it to about 20 words.
