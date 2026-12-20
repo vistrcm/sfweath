@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-**sfweath** is a Clojure application that fetches National Weather Service Area Forecast Discussion (AFD) data, sends it to OpenAI's GPT-4o API for summarization in Richard Feynman's speaking style, and distributes the summary via Telegram. It runs automatically daily via GitHub Actions.
+**sfweath** is a Clojure application that fetches the National Weather Service Area Forecast Discussion (AFD) for the San Francisco Bay Area. It has OpenAI summarize it in plain language and draw a cartoon of the main weather story, then posts the picture with the summary as its caption to Telegram. It runs daily via GitHub Actions.
 
 ## Development Commands
 
@@ -19,43 +19,46 @@ Start a REPL:
 lein repl
 ```
 
-The REPL namespace is initialized to `sfweath.core`. The codebase includes cider-nrepl for enhanced REPL support.
+The REPL namespace is initialized to `sfweath.core`; the `:repl` profile adds cider-nrepl. `(comment ...)` blocks at the bottom of `core.clj` and `openai.clj` hold manual experiments.
 
-### Required Environment Variables
+### Environment Variables
 - `OPENAI_API_KEY` - OpenAI API authentication (required)
-- `TELEGRAM_BOT_TOKEN` - Telegram bot token (required)
-- `TELEGRAM_CH` - Telegram channel ID for sending messages (optional)
-- `SEND_PROBABILITY` - Float 0.0-1.0 for probabilistic Telegram sending (optional, default: 1.0)
+- `TELEGRAM_BOT_TOKEN` - Telegram bot token (required; checked at startup even when nothing is posted)
+- `TELEGRAM_CH` - Telegram channel ID (optional; when unset, nothing is posted)
+- `SEND_PROBABILITY` - Float 0.0-1.0, chance of posting (optional, default: 1.0)
 
 ## Architecture
 
 ### Data Flow
 ```
-NWS Website (MTR/AFD) → HTML Parse → OpenAI GPT-4o → Summary → Telegram + File Output
+afd (previous AFD) ──┐
+NWS AFD page ────────┴→ summary ──→ afd.sum
+                          └→ image prompt → image → Telegram photo (summary as caption)
 ```
 
-1. **Fetch**: `core.clj` fetches AFD from `forecast.weather.gov` using enlive HTML parser
-2. **Clean**: Removes "&&" delimiters from AFD text
-3. **Summarize**: `openai.clj` sends cleaned text to GPT-4o with Feynman persona from `setup.txt`
-4. **Distribute**: Saves to `afd` and `afd.sum` files, optionally sends to Telegram via `telegram.clj`
-5. **Commit**: GitHub Actions commits generated files back to repository
+1. **Read previous**: `-main` slurps the `afd` file, which the last run committed
+2. **Fetch**: `core.clj` fetches the current AFD from `forecast.weather.gov` and extracts it with enlive
+3. **Summarize**: `prep-body` sends `setup.txt` as the system message and `prompt.txt` + current and previous AFD (with `&&` removed) as the user message
+4. **Image prompt**: `prep-image-prompt-body` sends `image-setup.txt` as the system message and the summary + full AFD as the user message
+5. **Image**: `generate-image` calls `/v1/images/generations` and gets back a base64 PNG
+6. **Distribute**: writes `afd` and `afd.sum`, then posts via `send-photo` (subject to `TELEGRAM_CH` and `SEND_PROBABILITY`)
+7. **Commit**: GitHub Actions commits `afd` and `afd.sum` back to the repository
 
 ### Module Organization
 
 **`src/sfweath/core.clj`**: Main orchestration
-- Uses top-level `def` for eager evaluation (executes on namespace load)
-- Fetches HTML, extracts text, coordinates OpenAI and Telegram interactions
-- `-main` function handles file writing and Telegram sending logic
+- Top-level `def`s only read environment variables; all network calls happen inside `-main`
+- `-main` runs the steps above in one `let`, then writes files and posts
 
-**`src/sfweath/openai.clj`**: OpenAI GPT integration
-- Configures GPT-4o model with temperature 1.2 for creative output
-- Loads system prompt from `setup.txt` (Feynman persona instructions)
-- Loads user prompt from `prompt.txt`
-- Returns structured response via cheshire JSON parsing
+**`src/sfweath/openai.clj`**: OpenAI integration (Chat Completions + Images)
+- `model` (`gpt-6.1-terra`) is shared by the summary and image-prompt requests
+- The image model (`gpt-image-2.6-sunburst`) is a literal inside `generate-image`
+- No sampling parameters (`temperature` etc.) are sent
+- `request` prints the API status and body on failure, then rethrows
 
 **`src/sfweath/telegram.clj`**: Telegram Bot API wrapper
-- Provides `send-message` function for posting summaries to channels
-- HTTP request handling for Telegram API endpoints
+- `send-photo` (multipart upload with optional caption) is what `-main` uses
+- `send-message` posts plain text; `get-udates` helps find a chat ID
 
 ### Automated Execution
 
@@ -73,24 +76,18 @@ The application uses Enlive's selector syntax to extract AFD text:
 (html/texts (html/select page [:pre.glossaryProduct]))
 ```
 
-### Eager Evaluation Pattern
-Top-level `def` declarations execute immediately when namespace loads. This means:
-- `page`, `text`, `r-body`, and `summary` are computed on namespace initialization
-- REPL experimentation should be done in comment blocks or by reloading the namespace
-
-### GPT Persona Configuration
-The `setup.txt` file contains critical instructions for GPT behavior:
-- Roleplay as Richard Feynman (without mentioning the name)
-- Target ~40 words for summaries
-- Include Russian phrase "Чую, что скоро развергнутся хляби небесные!" when rain is forecasted
-- Highlight critical weather phenomena (snow, thunderstorms, high winds)
+### Prompt Files
+Prompts live in text files at the repo root, loaded with `slurp` when `sfweath.openai` loads:
+- `setup.txt` - summary rules: plain, friendly language, ~40 words, rain timing, hazards, changes since the previous discussion, and the Russian phrase "Чую, что скоро развергнутся хляби небесные!" when rain is forecast. A second "✈️" line (~20 words) summarizes the AFD's AVIATION section for local VFR pilots, in local time. Both go into one Telegram photo caption, which is capped at 1024 characters
+- `image-setup.txt` - rules for writing the image prompt: one funny flat cartoon at a Bay Area landmark, locals or animals reacting to the single main weather story, no text in the image, reply with only the prompt
+- `prompt.txt` - prefix for the summary's user message (currently empty)
 
 ### Probabilistic Telegram Sending
 The `SEND_PROBABILITY` environment variable enables testing and controlled notification frequency:
 ```clojure
 (if (and (some? telegram-channel)
          (<= (rand) send-probability))
-  (send-message ...))
+  (send-photo ...))
 ```
 
 ## Dependencies
