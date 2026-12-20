@@ -8,6 +8,7 @@
 
 (def initial-setup (slurp "setup.txt"))
 (def prompt (slurp "prompt.txt"))
+(def image-setup (slurp "image-setup.txt"))
 
 (defn prep-body
   [current prev]
@@ -56,15 +57,13 @@
                          :body (:body data)}))))))
 
 (defn prep-image-prompt-body [summary full-text]
-  (let [prompt-text (str "Please use summary and full text of the weather forecast discussion presented below and create a prompt for gpt-image-2.6-sunburst model to draw an image showing this weather.\n\n"
-                         "----\n"
-                         "summary: \n"
-                         summary "\n"
-                         "----\n"
-                         "full text:\n"
-                         full-text)]
-    (ch/generate-string {:model model
-                         :messages [{:role "user" :content prompt-text}]})))
+  (ch/generate-string
+   {:model model
+    :messages [{:role "system" :content image-setup}
+               {:role "user" :content (str "summary:\n" summary
+                                           "\n\n"
+                                           "full text:\n" full-text)}]}
+   {:escape-non-ascii true}))
 
 (defn create-image-prompt [key summary full-text]
   (let [body (prep-image-prompt-body summary full-text)
