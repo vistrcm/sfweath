@@ -4,7 +4,7 @@
 
 (def url "https://api.openai.com/v1/chat/completions")
 (def image-url "https://api.openai.com/v1/images/generations")
-(def model "gpt-5-mini")
+(def model "gpt-6.1-terra")
 
 (def initial-setup (slurp "setup.txt"))
 (def prompt (slurp "prompt.txt"))
@@ -40,7 +40,7 @@
 (defn generate-image [key prompt]
   (try
     (client/post image-url
-                 {:body (ch/generate-string {:model "gpt-image-1.5"
+                 {:body (ch/generate-string {:model "gpt-image-2.6-sunburst"
                                               :prompt prompt
                                               :size "1024x1024"
                                               :n 1})
@@ -56,7 +56,7 @@
                          :body (:body data)}))))))
 
 (defn prep-image-prompt-body [summary full-text]
-  (let [prompt-text (str "Please use summary and full text of the weather forecast discussion presented below and create a prompt for gpt-image-1.5 model to draw an image showing this weather.\n\n"
+  (let [prompt-text (str "Please use summary and full text of the weather forecast discussion presented below and create a prompt for gpt-image-2.6-sunburst model to draw an image showing this weather.\n\n"
                          "----\n"
                          "summary: \n"
                          summary "\n"
