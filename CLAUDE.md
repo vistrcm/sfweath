@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-**sfweath** is a Clojure application that fetches the National Weather Service Area Forecast Discussion (AFD) for the San Francisco Bay Area. It has OpenAI summarize it in plain language and draw a cartoon of the main weather story, then posts the picture with the summary as its caption to Telegram. It runs daily via GitHub Actions.
+**sfweath** is a Clojure application that fetches the National Weather Service Area Forecast Discussion (AFD) for the San Francisco Bay Area. It has OpenAI summarize it in plain language and create a realistic, photo-style image of the main weather story, then posts the picture with the summary as its caption to Telegram. It runs daily via GitHub Actions.
 
 ## Development Commands
 
@@ -79,7 +79,7 @@ The application uses Enlive's selector syntax to extract AFD text:
 ### Prompt Files
 Prompts live in text files at the repo root, loaded with `slurp` when `sfweath.openai` loads:
 - `setup.txt` - summary rules: plain, friendly language, ~40 words, rain timing, hazards, changes since the previous discussion, and the Russian phrase "Чую, что скоро развергнутся хляби небесные!" when rain is forecast. A second "✈️" line (~20 words) summarizes the AFD's AVIATION section for local VFR pilots, in local time. Both go into one Telegram photo caption, which is capped at 1024 characters
-- `image-setup.txt` - rules for writing the image prompt: one funny flat cartoon at a Bay Area landmark, locals or animals reacting to the single main weather story, no text in the image, reply with only the prompt
+- `image-setup.txt` - rules for writing the image prompt: one photorealistic scene at a recognizable Bay Area place showing the single main weather story, natural light, no cartoon look or jokes, no text in the image, reply with only the prompt
 - `prompt.txt` - prefix for the summary's user message (currently empty)
 
 ### Probabilistic Telegram Sending
