@@ -79,7 +79,7 @@ The application uses Enlive's selector syntax to extract AFD text:
 ### Prompt Files
 Prompts live in text files at the repo root, loaded with `slurp` when `sfweath.openai` loads:
 - `setup.txt` - summary rules: plain, friendly language, ~40 words, rain timing, hazards, changes since the previous discussion, and the Russian phrase "Чую, что скоро развергнутся хляби небесные!" when rain is forecast. A second "✈️" line (~20 words) summarizes the AFD's AVIATION section for local VFR pilots, in local time. Both go into one Telegram photo caption, which is capped at 1024 characters
-- `image-setup.txt` - rules for writing the image prompt: one photorealistic scene at a recognizable Bay Area place showing the single main weather story, natural light, no cartoon look or jokes, no text in the image, reply with only the prompt
+- `image-setup.txt` - rules for writing the image prompt: one photorealistic scene at a recognizable Bay Area place showing the single main weather story, natural light, no cartoon look or jokes, no text in the image except the Russian rain phrase (when the summary has it) as part of the scene, reply with only the prompt
 - `prompt.txt` - prefix for the summary's user message (currently empty)
 
 ### Probabilistic Telegram Sending

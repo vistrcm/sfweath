@@ -9,6 +9,7 @@ Write a prompt for one beautiful, realistic photograph that makes this weather o
 - Light: choose a time of day and light that fit the forecast and make the scene attractive, even when the weather is gloomy.
 - People and animals: optional, small in the scene and behaving naturally. Do not show anyone hurt or in danger.
 - No cartoon, illustration, painting or 3D-render look, and no jokes or exaggerated reactions.
-- No words, letters, numbers, captions or weather icons, and avoid places where signs would be prominent.
+- Text: if the summary contains the Russian phrase "Чую, что скоро развергнутся хляби небесные!", include it in the image exactly once. Make it a natural part of the photographed scene, such as chalk lettering on a cafe board, a painted wall or a hand-painted wooden sign, large enough to read but secondary to the weather. In your prompt, quote the phrase exactly in Cyrillic and ask for it to be spelled letter for letter.
+- No other words, letters or numbers, and no captions or weather icons. If the summary does not contain the phrase, the image has no text at all. Avoid places where other signs would be prominent.
 
 Reply with only the image prompt, no title or explanation.
